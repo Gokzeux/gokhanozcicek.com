@@ -1,0 +1,36 @@
+# Kök .htaccess (Apache). Nginx kullanıyorsanız README.md içindeki örnek yapılandırmaya bakın.
+Options -Indexes
+DirectoryIndex index.php index.html
+
+# Gizli dosyalara erişimi engelle
+<FilesMatch "^(\.env|\.env\.example|database\.sql|schema\.sql|build\.php|composer\.(json|lock)|README\.md)$">
+  Require all denied
+</FilesMatch>
+<FilesMatch "^\.(env|git)">
+  Require all denied
+</FilesMatch>
+
+# Güvenlik başlıkları
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set X-Frame-Options "SAMEORIGIN"
+</IfModule>
+
+# Sıkıştırma ve önbellek (hız optimizasyonu)
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json image/svg+xml
+</IfModule>
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType image/avif "access plus 1 year"
+  ExpiresByType image/webp "access plus 1 year"
+  ExpiresByType image/jpeg "access plus 1 year"
+  ExpiresByType image/png "access plus 1 year"
+  ExpiresByType text/css "access plus 1 month"
+  ExpiresByType application/javascript "access plus 1 month"
+</IfModule>
+
+# Eski index.html adresini yeni dinamik sayfaya yönlendir
+RewriteEngine On
+RewriteRule ^index\.html$ index.php [L,R=301]
