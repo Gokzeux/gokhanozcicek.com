@@ -4,3 +4,33 @@
 [22-Dec-2026 17:41:26 Europe/Istanbul] PHP Warning:  mail(): Failed to connect to mailserver at &quot;localhost&quot; port 25, verify your &quot;SMTP&quot; and &quot;smtp_port&quot; setting in php.ini or use ini_set() in C:\wamp64\www\gokhan-admin\app\mailer.php on line 103
 [22-Dec-2026 17:41:28 Europe/Istanbul] PHP Warning:  mail(): Failed to connect to mailserver at &quot;localhost&quot; port 25, verify your &quot;SMTP&quot; and &quot;smtp_port&quot; setting in php.ini or use ini_set() in C:\wamp64\www\gokhan-admin\app\mailer.php on line 103
 [22-Dec-2026 17:42:13 Europe/Istanbul] PHP Warning:  mail(): Failed to connect to mailserver at &quot;localhost&quot; port 25, verify your &quot;SMTP&quot; and &quot;smtp_port&quot; setting in php.ini or use ini_set() in C:\wamp64\www\gokhan-admin\app\mailer.php on line 103
+[22-Dec-2026 19:30:55 Europe/Istanbul] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [1045] Access denied for user 'rotaplus1_dbuser_gokhan'@'localhost' (using password: YES) in C:\wamp64\www\gokhan-admin\app\db.php:31
+Stack trace:
+#0 C:\wamp64\www\gokhan-admin\app\db.php(31): PDO->__construct('mysql:host=loca...', 'rotaplus1_dbuse...', Object(SensitiveParameterValue), Array)
+#1 C:\wamp64\www\gokhan-admin\app\db.php(46): db()
+#2 C:\wamp64\www\gokhan-admin\app\db.php(54): q('SELECT * FROM u...', Array)
+#3 C:\wamp64\www\gokhan-admin\app\auth.php(80): row('SELECT * FROM u...', Array)
+#4 C:\wamp64\www\gokhan-admin\app\auth.php(100): current_user()
+#5 C:\wamp64\www\gokhan-admin\admin\index.php(7): require_login()
+#6 {main}
+  thrown in C:\wamp64\www\gokhan-admin\app\db.php on line 31
+[22-Dec-2026 19:30:56 Europe/Istanbul] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [1045] Access denied for user 'rotaplus1_dbuser_gokhan'@'localhost' (using password: YES) in C:\wamp64\www\gokhan-admin\app\db.php:31
+Stack trace:
+#0 C:\wamp64\www\gokhan-admin\app\db.php(31): PDO->__construct('mysql:host=loca...', 'rotaplus1_dbuse...', Object(SensitiveParameterValue), Array)
+#1 C:\wamp64\www\gokhan-admin\app\db.php(46): db()
+#2 C:\wamp64\www\gokhan-admin\app\db.php(54): q('SELECT * FROM u...', Array)
+#3 C:\wamp64\www\gokhan-admin\app\auth.php(80): row('SELECT * FROM u...', Array)
+#4 C:\wamp64\www\gokhan-admin\app\auth.php(100): current_user()
+#5 C:\wamp64\www\gokhan-admin\admin\index.php(7): require_login()
+#6 {main}
+  thrown in C:\wamp64\www\gokhan-admin\app\db.php on line 31
+[22-Dec-2026 19:30:56 Europe/Istanbul] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [1045] Access denied for user 'rotaplus1_dbuser_gokhan'@'localhost' (using password: YES) in C:\wamp64\www\gokhan-admin\app\db.php:31
+Stack trace:
+#0 C:\wamp64\www\gokhan-admin\app\db.php(31): PDO->__construct('mysql:host=loca...', 'rotaplus1_dbuse...', Object(SensitiveParameterValue), Array)
+#1 C:\wamp64\www\gokhan-admin\app\db.php(46): db()
+#2 C:\wamp64\www\gokhan-admin\app\db.php(54): q('SELECT * FROM u...', Array)
+#3 C:\wamp64\www\gokhan-admin\app\auth.php(80): row('SELECT * FROM u...', Array)
+#4 C:\wamp64\www\gokhan-admin\app\auth.php(100): current_user()
+#5 C:\wamp64\www\gokhan-admin\admin\index.php(7): require_login()
+#6 {main}
+  thrown in C:\wamp64\www\gokhan-admin\app\db.php on line 31
