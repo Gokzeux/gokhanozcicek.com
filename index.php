@@ -251,7 +251,7 @@ header('Content-Type: text/html; charset=utf-8');
                   <label><span data-i="f_e"></span><input name="email" type="email" required
                         autocomplete="email"></label>
                   <label><span data-i="f_p"></span><input name="phone" type="tel" autocomplete="tel"></label>
-                  <label><span data-i="f_c"></span><input name="company" autocomplete="organization" maxlength="170"></label>
+                  <label><span data-i="f_c"></span><input name="company" autocomplete="organization" maxlength="150"></label>
                   <label><span data-i="f_t"></span><select name="type">
                         <option value="corporate" data-i="o1"></option>
                         <option value="ecommerce" data-i="o2"></option>
