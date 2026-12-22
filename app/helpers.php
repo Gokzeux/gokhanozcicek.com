@@ -18,7 +18,21 @@ function now(): string
 function app_url(string $path = ''): string
 {
     $base = rtrim((string) env('APP_URL', ''), '/');
-    return $base . '/' . ltrim($path, '/');
+
+    // Sunucuda APP_URL boşsa veya localhost/127.0.0.1 kaldıysa mevcut isteğin host'unu al
+    if ($base === '' || stripos($base, 'localhost') !== false || stripos($base, '127.0.0.1') !== false) {
+        $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || (($_SERVER['SERVER_PORT'] ?? '') === '443')
+            || (strtolower($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+
+        $host = $_SERVER['HTTP_HOST'] ?? '';
+        if ($host !== '') {
+            $base = ($isHttps ? 'https://' : 'http://') . $host;
+        }
+    }
+
+    $cleanPath = ltrim($path, '/');
+    return $base === '' ? '/' . $cleanPath : $base . '/' . $cleanPath;
 }
 
 /* ----------------------------- Oturum / CSRF ----------------------------- */
