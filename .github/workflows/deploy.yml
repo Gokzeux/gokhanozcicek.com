@@ -35,6 +35,5 @@ jobs:
             **/plugins/moment/locale/**
             **/plugins/codemirror/**
             **/database/**
-            **/app/db.php
 
             # $ git add .github/workflows/deploy.yml
