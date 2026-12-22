@@ -34,4 +34,4 @@ jobs:
             **/node_modules/**
             **/plugins/moment/locale/**
             **/plugins/codemirror/**
-            **/database/
+            **/database/**
