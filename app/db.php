@@ -11,13 +11,19 @@ function db(): PDO
     if ($pdo instanceof PDO) {
         return $pdo;
     }
+    // $dsn = sprintf(
+    //     'mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4',
+    //     env('DB_HOST', 'localhost'),
+    //     env('DB_PORT', '3306'),
+    //     env('DB_NAME', '')
+    // );
     $dsn = sprintf(
         'mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4',
         env('DB_HOST', 'localhost'),
         env('DB_PORT', '3306'),
-        env('DB_NAME', '')
+        env('DB_NAME', 'rotaplus1_gokhan_db')
     );
-    $pdo = new PDO($dsn, (string) env('DB_USER', ''), (string) env('DB_PASS', ''), [
+    $pdo = new PDO($dsn, (string) env('DB_USER', 'rotaplus1_gokhan_dbuser'), (string) env('DB_PASS', ':)gokhan_db_ozcicek;UserSifre$;)'), [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         PDO::ATTR_EMULATE_PREPARES => false,
