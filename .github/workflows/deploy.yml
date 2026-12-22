@@ -36,5 +36,5 @@ jobs:
             **/plugins/codemirror/**
             **/database/**
             **/app/db.php
-
+            **/.env
             # $ git add .github/workflows/deploy.yml
