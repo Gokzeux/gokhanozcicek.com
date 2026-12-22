@@ -23,9 +23,9 @@ if (!function_exists('db')) {
             'mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4',
             env('DB_HOST', 'localhost'),
             env('DB_PORT', '3306'),
-            env('DB_NAME', 'rotaplus1_gokhan_db')
+            env('DB_NAME', 'rotaplus1_gokhandb')
         );
-        $user = (string) env('DB_USER', 'rotaplus1_gokhan_dbuser');
+        $user = (string) env('DB_USER', 'rotaplus1_dbuser_gokhan');
         $pass = (string) env('DB_PASS', ':)gokhan_db_ozcicek;UserSifre$;)');
 
         $pdo = new PDO($dsn, $user, $pass, [
