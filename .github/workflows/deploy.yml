@@ -1,0 +1,37 @@
+name: gokhanozcicek.com Otomatik Deploy
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    name: Deploy FTPS
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kodlari Cek
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: FTP Aktarimi
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          port: ${{ secrets.FTP_PORT }}
+          protocol: ftps
+          security: loose
+          timeout: 60000
+          state-name: .ftp-deploy-sync-state.json
+          server-dir: /public_html/
+          exclude: |
+            **/baglan.php
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            **/plugins/moment/locale/**
+            **/plugins/codemirror/**
+            **/database/
