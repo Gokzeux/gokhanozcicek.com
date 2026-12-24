@@ -42,10 +42,108 @@ function start_session(): void
         if (($_SESSION['fp'] ?? '') !== $fp || time() - ($_SESSION['last'] ?? 0) > $idle || time() - ($_SESSION['born'] ?? 0) > $abs) {
             logout_user(false);
             session_start();
-            flash('Oturumunuz sona erdi, lütfen tekrar giriş yapın.', 'warning');
+            if (!restore_remembered()) {
+                flash('Oturumunuz sona erdi, lütfen tekrar giriş yapın.', 'warning');
+            }
         } else {
             $_SESSION['last'] = time();
         }
+    } else {
+        restore_remembered();
+    }
+}
+
+/* --------------------------- "Beni hatırla" (kalıcı giriş) --------------------------- */
+const REMEMBER_DAYS = 30;
+const REMEMBER_COOKIE = 'gz_rm';
+
+/** Tablo eski kurulumlarda yoksa oluşturur. */
+function remember_ready(): void
+{
+    static $done = false;
+    if ($done) {
+        return;
+    }
+    $done = true;
+    try {
+        db()->query('SELECT 1 FROM remember_tokens LIMIT 1');
+    } catch (Throwable $e) {
+        db()->exec('CREATE TABLE IF NOT EXISTS remember_tokens (id INT UNSIGNED NOT NULL AUTO_INCREMENT, user_id INT UNSIGNED NOT NULL, selector CHAR(24) NOT NULL, token_hash CHAR(64) NOT NULL, ua_hash CHAR(64) NOT NULL, expires_at DATETIME NOT NULL, created_at DATETIME NOT NULL, PRIMARY KEY (id), UNIQUE KEY ux_rt_selector (selector), KEY ix_rt_user (user_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+    }
+}
+
+function remember_cookie_set(string $value, int $expires): void
+{
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || str_starts_with((string) env('APP_URL', ''), 'https://');
+    setcookie(REMEMBER_COOKIE, $value, ['expires' => $expires, 'path' => '/', 'secure' => $https, 'httponly' => true, 'samesite' => 'Strict']);
+}
+
+/** Kullanıcı için yeni bir hatırlama jetonu üretir ve çereze yazar (veritabanında yalnızca hash saklanır). */
+function remember_issue(int $uid): void
+{
+    remember_ready();
+    q('DELETE FROM remember_tokens WHERE expires_at < ?', [now()]);
+    $selector = bin2hex(random_bytes(12));
+    $token = bin2hex(random_bytes(32));
+    $exp = time() + REMEMBER_DAYS * 86400;
+    q('INSERT INTO remember_tokens (user_id, selector, token_hash, ua_hash, expires_at, created_at) VALUES (?,?,?,?,?,?)', [
+        $uid, $selector, hash('sha256', $token), hash('sha256', $_SERVER['HTTP_USER_AGENT'] ?? ''), date('Y-m-d H:i:s', $exp), now(),
+    ]);
+    remember_cookie_set($selector . ':' . $token, $exp);
+}
+
+/** Bu tarayıcıdaki jetonu siler (çıkış). $all=true ise kullanıcının tüm cihazlardaki jetonları silinir (şifre değişimi). */
+function remember_forget(?int $uid = null, bool $all = false): void
+{
+    try {
+        remember_ready();
+        if ($all && $uid) {
+            q('DELETE FROM remember_tokens WHERE user_id = ?', [$uid]);
+        }
+        $c = (string) ($_COOKIE[REMEMBER_COOKIE] ?? '');
+        if ($c !== '' && str_contains($c, ':') && (!$all || $uid === (int) ($_SESSION['uid'] ?? 0))) {
+            q('DELETE FROM remember_tokens WHERE selector = ?', [substr(explode(':', $c)[0], 0, 24)]);
+        }
+    } catch (Throwable $e) {
+        error_log('remember_forget: ' . $e->getMessage());
+    }
+    if (isset($_COOKIE[REMEMBER_COOKIE]) && (!$all || $uid === (int) ($_SESSION['uid'] ?? 0))) {
+        remember_cookie_set('', time() - 3600);
+        unset($_COOKIE[REMEMBER_COOKIE]);
+    }
+}
+
+/**
+ * Oturum yokken geçerli bir "beni hatırla" çerezi varsa oturumu yeniden açar.
+ * Jeton her kullanımda yenilenir; hash, süre, kullanıcı durumu ve tarayıcı doğrulanır.
+ */
+function restore_remembered(): bool
+{
+    $c = (string) ($_COOKIE[REMEMBER_COOKIE] ?? '');
+    if ($c === '' || !str_contains($c, ':') || !empty($_SESSION['uid'])) {
+        return false;
+    }
+    try {
+        remember_ready();
+        [$sel, $tok] = array_pad(explode(':', $c, 2), 2, '');
+        $r = row('SELECT * FROM remember_tokens WHERE selector = ?', [substr($sel, 0, 24)]);
+        $ok = $r && $r['expires_at'] > now() && hash_equals((string) $r['token_hash'], hash('sha256', $tok))
+            && hash_equals((string) $r['ua_hash'], hash('sha256', $_SERVER['HTTP_USER_AGENT'] ?? ''));
+        $u = $ok ? row('SELECT * FROM users WHERE id = ? AND active = 1', [$r['user_id']]) : null;
+        if (!$u) {
+            if ($r && !$ok) {
+                q('DELETE FROM remember_tokens WHERE id = ?', [$r['id']]);   // çalınmış/uyumsuz jeton
+            }
+            remember_cookie_set('', time() - 3600);
+            return false;
+        }
+        q('DELETE FROM remember_tokens WHERE id = ?', [$r['id']]);
+        complete_login($u, 'giriş (beni hatırla)');
+        remember_issue((int) $u['id']);
+        return true;
+    } catch (Throwable $e) {
+        error_log('restore_remembered: ' . $e->getMessage());
+        return false;
     }
 }
 
@@ -159,17 +257,21 @@ function attempt_login(string $email, string $password): array
     return [true, '', false];
 }
 
-function complete_login(array $u): void
+function complete_login(array $u, string $note = 'giriş'): void
 {
+    $wantRemember = !empty($_SESSION['want_rm']);
     session_regenerate_id(true);
-    unset($_SESSION['pending_2fa'], $_SESSION['pending_2fa_at']);
+    unset($_SESSION['pending_2fa'], $_SESSION['pending_2fa_at'], $_SESSION['want_rm']);
     $_SESSION['uid'] = (int) $u['id'];
     $_SESSION['born'] = time();
     $_SESSION['last'] = time();
     $_SESSION['fp'] = hash('sha256', ($_SERVER['HTTP_USER_AGENT'] ?? '') . app_key());
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
     q('UPDATE users SET last_login_at = ?, last_login_ip = ? WHERE id = ?', [now(), client_ip(), $u['id']]);
-    record_attempt($u['email'], true, 'giriş');
+    record_attempt($u['email'], true, $note);
+    if ($wantRemember) {
+        remember_issue((int) $u['id']);
+    }
     // başarılı giriş sonrası bu IP'nin başarısız sayaçlarını sıfırla
     q('DELETE FROM login_attempts WHERE success = 0 AND ip = ?', [client_ip()]);
 }

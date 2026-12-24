@@ -1,6 +1,7 @@
 <?php
 /** Teklif oluştur / düzenle, PDF önizle, müşteriye mail ile gönder. */
 
+catalog_ready();
 $id = (int) get('id');
 $leadId = (int) get('lead');
 $quote = $id ? row('SELECT * FROM quotes WHERE id = ?', [$id]) : null;
@@ -47,6 +48,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'notes' => mb_substr((string) ($_POST['notes'] ?? ''), 0, 4000), 'terms' => mb_substr((string) ($_POST['terms'] ?? ''), 0, 4000),
         'status' => isset(QUOTE_STATUSES[post('status')]) ? post('status') : 'draft',
     ];
+    // Açılır listeden seçilen müşteri kaydı (doğrulanır; geçersizse mevcut bağ korunur)
+    $pickLead = (int) post('lead_id');
+    $lead = ($pickLead && ($lr = row('SELECT * FROM leads WHERE id = ?', [$pickLead]))) ? $lr : $lead;
+    $f['lead_id'] = $lead['id'] ?? null;
     if ($f['client_name'] === '' || !$items) {
         flash('Müşteri adı ve en az bir hizmet kalemi gerekli.', 'danger');
         $d = $f + $d;
@@ -58,11 +63,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             $num = quote_next_number();
             q('INSERT INTO quotes (lead_id, number, lang, client_name, client_company, client_email, client_phone, client_address, currency, discount_pct, tax_pct, valid_days, delivery_time, notes, terms, status, created_by, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', [
-                $lead['id'] ?? null, $num, $f['lang'], $f['client_name'], $f['client_company'], $f['client_email'], $f['client_phone'], $f['client_address'], $f['currency'],
+                $f['lead_id'], $num, $f['lang'], $f['client_name'], $f['client_company'], $f['client_email'], $f['client_phone'], $f['client_address'], $f['currency'],
                 $f['discount_pct'], $f['tax_pct'], $f['valid_days'], $f['delivery_time'], $f['notes'], $f['terms'], $f['status'], $user['id'], now(),
             ]);
             $id = last_id();
-            log_activity('quote', $num, $lead['id'] ?? null);
+            log_activity('quote', $num, $f['lead_id']);
         }
         q('DELETE FROM quote_items WHERE quote_id = ?', [$id]);
         foreach ($items as $i => $it) {
@@ -105,6 +110,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $openPdf = null;
+$catalog = rows('SELECT id, title_tr, title_en, detail_tr, detail_en, price FROM catalog_services WHERE active = 1 ORDER BY sort, id');
+$leadList = rows('SELECT id, name, company, email, phone, lang, status, created_at FROM leads ORDER BY created_at DESC, id DESC LIMIT 500');
+$curSym = ['TRY' => '₺', 'USD' => '$', 'EUR' => '€'][(string) setting('quote_currency', 'TRY')] ?? '';
 if (!empty($_SESSION['open_pdf']) && (int) $_SESSION['open_pdf'] === $id) {
     $openPdf = $id;
     unset($_SESSION['open_pdf']);
@@ -125,16 +133,25 @@ $row = function (array $it): string {
 ?>
 <?php if ($openPdf): ?><div class="alert info">PDF hazır. <a href="download.php?t=quote&id=<?= (int) $openPdf ?>" target="_blank">Yeni sekmede aç →</a></div><?php endif; ?>
 <?= form_open(u(array_filter(['p' => 'quote', 'id' => $id ?: null, 'lead' => $id ? null : ($lead['id'] ?? null)])), false, '') ?>
-<div id="qform">
+<div id="qform" data-catalog="<?= e(json_encode($catalog, JSON_UNESCAPED_UNICODE)) ?>">
+<input type="hidden" name="lead_id" id="f_lead_id" value="<?= (int) ($lead['id'] ?? 0) ?>">
 <?php if ($lead): ?><div class="alert info">Müşteri kaydı: <a href="<?= e(u(['p' => 'lead', 'id' => $lead['id']])) ?>"><?= e($lead['name']) ?></a> – gönderilen teklif otomatik olarak bu müşterinin dosyalarına eklenir.</div><?php endif; ?>
 <div class="split">
   <div>
     <div class="card"><h2>Müşteri bilgileri</h2>
+      <div class="fld"><label for="lead-pick">Gelen tekliflerden müşteri seç</label>
+        <select id="lead-pick"><option value="">— Seçin (bilgiler otomatik dolar) —</option>
+          <?php foreach ($leadList as $l): ?><option value="<?= (int) $l['id'] ?>" data-name="<?= e($l['name']) ?>" data-company="<?= e($l['company']) ?>" data-email="<?= e($l['email']) ?>" data-phone="<?= e($l['phone']) ?>" data-lang="<?= e($l['lang']) ?>"<?= (int) ($lead['id'] ?? 0) === (int) $l['id'] ? ' selected' : '' ?>><?= e($l['name'] . ($l['company'] !== '' ? ' · ' . $l['company'] : '') . ' — ' . substr((string) $l['created_at'], 0, 10)) ?></option><?php endforeach; ?>
+        </select><small>Gelen talepler veritabanından listelenir. Seçince ad, firma, e-posta, telefon ve dil formu doldurur; teklif bu müşteri kaydına bağlanır.</small></div>
       <div class="row"><?= f_input('Ad soyad', 'client_name', $d['client_name'], ['required' => true]) ?><?= f_input('Firma', 'client_company', $d['client_company']) ?></div>
       <div class="row"><?= f_input('E-posta', 'client_email', $d['client_email'], ['type' => 'email']) ?><?= f_input('Telefon', 'client_phone', $d['client_phone']) ?></div>
       <?= f_input('Adres', 'client_address', $d['client_address']) ?>
     </div>
     <div class="card"><h2>Hizmet kalemleri</h2>
+      <div class="fld"><label for="cat-pick">Hizmet kataloğundan ekle</label>
+        <select id="cat-pick"><option value="">— Hizmet seçin (fiyat otomatik gelir) —</option>
+          <?php foreach ($catalog as $c): ?><option value="<?= (int) $c['id'] ?>"><?= e($c['title_tr'] . ' — ' . number_format((float) $c['price'], 2, ',', '.') . ' ' . $curSym) ?></option><?php endforeach; ?>
+        </select><small><?= $catalog ? 'Fiyatlar “Hizmet kataloğu” sayfasından yönetilir; seçtikten sonra satırdaki fiyatı değiştirebilirsiniz.' : 'Katalog boş. “Hizmet kataloğu” sayfasından hizmet ekleyin.' ?></small></div>
       <div class="tw"><table class="qi" id="qitems"><thead><tr><th>Hizmet</th><th>Adet</th><th>Birim fiyat</th><th></th></tr></thead>
         <tbody><?php foreach ($itemsDb as $it): ?><tr><?= $row($it) ?></tr><?php endforeach; ?></tbody></table></div>
       <template id="qrow-tpl"><?= $row(['title' => '', 'detail' => '', 'qty' => 1, 'unit_price' => '']) ?></template>

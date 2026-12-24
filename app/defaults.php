@@ -34,21 +34,21 @@ const ROLES = ['super_admin' => 'Süper Admin', 'editor' => 'Editör'];
 /** Rol -> erişebildiği modüller. Süper admin her yere erişir. */
 const ROLE_PERMS = [
     'super_admin' => ['*'],
-    'editor' => ['dashboard', 'leads', 'quotes', 'projects', 'content', 'services', 'faq', 'seo', 'notifications', 'stats', 'profile'],
+    'editor' => ['dashboard', 'leads', 'quotes', 'projects', 'content', 'catalog', 'services', 'faq', 'seo', 'notifications', 'stats', 'profile'],
 ];
 
 const ADMIN_PAGES = [
     // anahtar => [başlık, ikon (emoji değil, kısa SVG yolu panel.php'de), grup]
-    'dashboard' => 'Dashboard', 'leads' => 'Teklifler / CRM', 'quotes' => 'Teklif PDF', 'projects' => 'Projeler',
-    'content' => 'Site içeriği', 'services' => 'Hizmetler', 'faq' => 'SSS', 'seo' => 'SEO', 'stats' => 'İstatistik',
-    'mail' => 'Mail şablonları', 'settings' => 'Genel ayarlar', 'users' => 'Kullanıcılar', 'backup' => 'Yedekleme',
+    'dashboard' => 'Ana sayfa', 'leads' => 'Gelen talepler', 'quotes' => 'Tekliflerim', 'catalog' => 'Hizmet ve fiyatlar', 'projects' => 'Projeler',
+    'content' => 'Site yazıları', 'services' => 'Sitedeki hizmetler', 'faq' => 'Sık sorulanlar', 'seo' => 'Google (SEO)', 'stats' => 'Ziyaretçi istatistiği',
+    'mail' => 'Mail ayarları', 'settings' => 'Genel ayarlar', 'users' => 'Kullanıcılar', 'backup' => 'Yedekleme',
     'logs' => 'Kayıtlar', 'notifications' => 'Bildirimler', 'profile' => 'Profilim',
 ];
 
 /** Aktivite günlüğü işlem adları (panelde okunur etiketler). */
 const ACTION_LABELS = [
     'lead_new' => 'Yeni teklif geldi', 'status' => 'Durum değişti', 'note' => 'Not eklendi', 'mail' => 'Mail gönderildi', 'file' => 'Dosya yüklendi',
-    'file_del' => 'Dosya silindi', 'quote' => 'Teklif PDF hazırlandı', 'quote_sent' => 'Teklif gönderildi', 'reminder' => 'Hatırlatma ayarlandı',
+    'file_del' => 'Dosya silindi', 'quote' => 'Teklif PDF hazırlandı', 'catalog' => 'Hizmet kataloğu', 'quote_sent' => 'Teklif gönderildi', 'reminder' => 'Hatırlatma ayarlandı',
     'lead_edit' => 'Müşteri bilgisi güncellendi', 'lead_del' => 'Müşteri silindi', 'login' => 'Giriş yapıldı', 'logout' => 'Çıkış yapıldı',
     'project' => 'Proje güncellendi', 'content' => 'İçerik güncellendi', 'settings' => 'Ayarlar güncellendi', 'user' => 'Kullanıcı işlemi',
     'backup' => 'Yedekleme', 'seo' => 'SEO güncellendi', 'password' => 'Şifre değişti', 'security' => 'Güvenlik işlemi',

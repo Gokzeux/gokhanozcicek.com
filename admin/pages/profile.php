@@ -20,6 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash('Yeni şifre eskisiyle aynı olamaz.', 'danger');
         } else {
             q('UPDATE users SET password_hash = ?, must_change_password = 0 WHERE id = ?', [password_hash($new, PASSWORD_DEFAULT), $user['id']]);
+            remember_forget((int) $user['id'], true);
             session_regenerate_id(true);
             log_activity('password', 'Şifre değiştirildi');
             flash('Şifreniz değiştirildi.');

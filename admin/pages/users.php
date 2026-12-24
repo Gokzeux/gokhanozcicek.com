@@ -43,6 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     redirect($self);
                 }
                 q('UPDATE users SET password_hash = ?, must_change_password = 1 WHERE id = ?', [password_hash($pw, PASSWORD_DEFAULT), $uid]);
+                remember_forget((int) $uid, true);
             }
             log_activity('user', 'Güncellendi: ' . $target['email']);
             flash('Kullanıcı güncellendi.');
@@ -60,6 +61,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif ($target['role'] === 'super_admin' && active_supers((int) $target['id']) < 1) {
             flash('Son Süper Admin silinemez.', 'danger');
         } else {
+            remember_forget((int) $uid, true);
             q('DELETE FROM users WHERE id = ?', [$uid]);
             log_activity('user', 'Silindi: ' . $target['email']);
             flash('Kullanıcı silindi.');

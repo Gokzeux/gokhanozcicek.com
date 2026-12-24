@@ -59,6 +59,16 @@ foreach ([1, 2, 3, 4, 5] as $i => $n) {
     $sql .= ins('content_items', ['kind' => 'faq', 'sort' => $i + 1, 'title_tr' => $T['tr']["q{$n}"], 'title_en' => $T['en']["q{$n}"], 'body_tr' => $T['tr']["a{$n}"], 'body_en' => $T['en']["a{$n}"], 'active' => 1]);
 }
 
+// --- Teklif hizmet kataloğu (örnek kalemler; panelden düzenlenir)
+foreach ([
+    ['Kurumsal web sitesi', 'Corporate website', 'Tasarım, geliştirme, mobil uyum, SEO altyapısı', 'Design, development, responsive layout, SEO setup', 25000],
+    ['E-ticaret sitesi', 'E-commerce website', 'Ürün, sipariş ve ödeme yönetimi olan mağaza', 'Store with product, order and payment management', 60000],
+    ['Yönetim paneli / özel yazılım', 'Admin panel / custom software', 'CRM, teklif ve rapor gibi işinize özel araçlar', 'Custom tools such as CRM, quotes and reports', 45000],
+    ['Aylık bakım ve destek', 'Monthly maintenance & support', 'Güncelleme, yedekleme, küçük değişiklikler', 'Updates, backups and minor changes', 3000],
+] as $i => $c) {
+    $sql .= ins('catalog_services', ['title_tr' => $c[0], 'title_en' => $c[1], 'detail_tr' => $c[2], 'detail_en' => $c[3], 'price' => $c[4], 'sort' => $i + 1, 'active' => 1, 'created_at' => $now]);
+}
+
 // --- Projeler
 foreach ($d['P'] as $i => $p) {
     $sql .= ins('projects', [

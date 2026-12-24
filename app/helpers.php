@@ -57,7 +57,7 @@ function flash(?string $msg = null, string $type = 'success'): ?array
     return $f;
 }
 
-function redirect(string $url): never
+function redirect(string $url)
 {
     header('Location: ' . $url);
     exit;
@@ -304,7 +304,7 @@ function notify(string $type, string $title, string $link = ''): void
     }
 }
 
-function json_out(array $d, int $code = 200): never
+function json_out(array $d, int $code = 200)
 {
     http_response_code($code);
     header('Content-Type: application/json; charset=utf-8');

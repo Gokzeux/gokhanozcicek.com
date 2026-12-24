@@ -131,6 +131,31 @@
     var fmt = function (n) { return n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
     $('#t-sub').textContent = fmt(sub); $('#t-disc').textContent = '- ' + fmt(disc); $('#t-tax').textContent = fmt(tax); $('#t-total').textContent = fmt(base + tax);
   }
+  /* Gelen tekliflerden müşteri seç -> form alanlarını doldur */
+  document.addEventListener('change', function (e) {
+    var f = $('#qform'); if (!f) return;
+    if (e.target.id === 'lead-pick') {
+      var o = e.target.options[e.target.selectedIndex], set = function (n, v) { var el = $('[name="' + n + '"]', f); if (el) el.value = v || ''; };
+      $('#f_lead_id').value = e.target.value || '';
+      if (!e.target.value) return;
+      set('client_name', o.getAttribute('data-name')); set('client_company', o.getAttribute('data-company'));
+      set('client_email', o.getAttribute('data-email')); set('client_phone', o.getAttribute('data-phone'));
+      var lg = o.getAttribute('data-lang'); if (lg === 'tr' || lg === 'en') set('lang', lg);
+    }
+    /* Katalogdan hizmet seç -> boş satıra (yoksa yeni satıra) ad, açıklama ve fiyatı yaz */
+    if (e.target.id === 'cat-pick') {
+      var cat = []; try { cat = JSON.parse(f.getAttribute('data-catalog') || '[]'); } catch (x) { }
+      var it = cat.filter(function (c) { return String(c.id) === e.target.value; })[0]; if (!it) return;
+      var en = ($('[name=lang]', f).value === 'en'), rowEl = null;
+      $$('#qitems tbody tr').forEach(function (tr) { if (!rowEl && !$('[name="title[]"]', tr).value.trim()) rowEl = tr; });
+      if (!rowEl) { addRow(); var all = $$('#qitems tbody tr'); rowEl = all[all.length - 1]; }
+      $('[name="title[]"]', rowEl).value = (en && it.title_en) ? it.title_en : it.title_tr;
+      $('[name="detail[]"]', rowEl).value = (en && it.detail_en) ? it.detail_en : it.detail_tr;
+      $('[name="price[]"]', rowEl).value = parseFloat(it.price) || 0;
+      $('[name="qty[]"]', rowEl).value = $('[name="qty[]"]', rowEl).value || 1;
+      e.target.value = ''; calc();
+    }
+  });
   document.addEventListener('input', function (e) { if (e.target.closest('#qform') && /qty|price|discount_pct|tax_pct/.test(e.target.name || '')) calc(); });
   calc();
 

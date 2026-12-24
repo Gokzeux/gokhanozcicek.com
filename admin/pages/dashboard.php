@@ -42,31 +42,39 @@ $reminders = rows('SELECT id, name, reminder_at FROM leads WHERE reminder_done =
 $activity = rows('SELECT a.*, u.name AS uname, l.name AS lname FROM activity_log a LEFT JOIN users u ON u.id = a.user_id LEFT JOIN leads l ON l.id = a.lead_id WHERE a.lead_id IS NOT NULL ORDER BY a.id DESC LIMIT 8');
 $alerts = system_alerts();
 
-$actions = '<a class="btn" href="' . e(u(['p' => 'quote'])) . '">' . icon('quotes', 16) . ' Yeni teklif PDF</a><a class="btn primary" href="' . e(u(['p' => 'leads'])) . '">' . icon('leads', 16) . ' Tüm teklifler</a>';
+$actions = '<a class="btn" href="' . e(u(['p' => 'quote'])) . '">' . icon('quotes', 16) . ' Yeni teklif hazırla</a><a class="btn primary" href="' . e(u(['p' => 'leads'])) . '">' . icon('leads', 16) . ' Gelen talepler</a>';
 ?>
-<?php foreach ($alerts as [$lvl, $msg, $link]): ?>
-  <div class="alert sys <?= e($lvl === 'danger' ? 'danger' : $lvl) ?>"><span><?= icon('alert', 16) ?> <?= e($msg) ?></span><?php if ($link): ?><a class="btn sm" href="<?= e($link) ?>">Git</a><?php endif; ?></div>
-<?php endforeach; ?>
+<?php if ($alerts): $hasDanger = (bool) array_filter($alerts, fn($x) => $x[0] === 'danger'); ?>
+<details class="fold sysbox"<?= $hasDanger ? ' open' : '' ?>><summary><span><?= icon('alert', 16) ?> Yapılması önerilen <?= count($alerts) ?> ayar var</span><span class="muted tiny">göster / gizle</span></summary>
+  <div class="fb">
+  <?php foreach ($alerts as [$lvl, $msg, $link]): ?>
+    <div class="alert sys <?= e($lvl === 'danger' ? 'danger' : $lvl) ?>"><span><?= e($msg) ?></span><?php if ($link): ?><a class="btn sm" href="<?= e($link) ?>">Git</a><?php endif; ?></div>
+  <?php endforeach; ?>
+  </div>
+</details>
+<?php endif; ?>
 
 <div class="grid g4 mb">
-  <div class="card stat"><div class="ico"><?= icon('leads', 22) ?></div><div><b><?= $total ?></b><span>Toplam teklif</span></div></div>
-  <div class="card stat warn"><div class="ico"><?= icon('bell', 22) ?></div><div><b><?= $new ?></b><span>Yeni gelen teklif</span></div></div>
-  <div class="card stat bad"><div class="ico"><?= icon('mail', 22) ?></div><div><b><?= $unread ?></b><span>Okunmamış mesaj</span></div></div>
+  <a class="card stat warn" href="<?= e(u(['p' => 'leads', 'status' => 'new'])) ?>"><div class="ico"><?= icon('bell', 22) ?></div><div><b><?= $new ?></b><span>Yeni gelen talep</span></div></a>
+  <a class="card stat bad" href="<?= e(u(['p' => 'leads', 'unread' => '1'])) ?>"><div class="ico"><?= icon('mail', 22) ?></div><div><b><?= $unread ?></b><span>Okunmamış</span></div></a>
+  <div class="card stat"><div class="ico"><?= icon('alert', 22) ?></div><div><b><?= count($reminders) ?></b><span>Bekleyen hatırlatma</span></div></div>
   <div class="card stat ok"><div class="ico"><?= icon('clock', 22) ?></div><div><b><?= $month ?></b><span>Bu ay gelen talep</span></div></div>
 </div>
-<div class="grid g4 mb">
-  <div class="card stat"><div class="ico"><?= icon('eye', 22) ?></div><div><b><?= $visToday ?></b><span>Bugünkü ziyaretçi</span></div></div>
-  <div class="card stat ok"><div class="ico"><?= icon('check', 22) ?></div><div><b><?= $won ?></b><span>Kazanılan iş</span></div></div>
-  <div class="card stat"><div class="ico"><?= icon('stats', 22) ?></div><div><b>%<?= $rate ?></b><span>Dönüşüm oranı</span></div></div>
-  <div class="card stat warn"><div class="ico"><?= icon('alert', 22) ?></div><div><b><?= count($reminders) ?></b><span>Bekleyen hatırlatma</span></div></div>
-</div>
+<details class="fold mb"><summary><span>Diğer rakamlar</span><span class="muted tiny">toplam · ziyaretçi · kazanılan iş · dönüşüm</span></summary>
+  <div class="fb"><div class="grid g4">
+    <div class="card stat"><div class="ico"><?= icon('leads', 22) ?></div><div><b><?= $total ?></b><span>Toplam talep</span></div></div>
+    <div class="card stat"><div class="ico"><?= icon('eye', 22) ?></div><div><b><?= $visToday ?></b><span>Bugünkü ziyaretçi</span></div></div>
+    <div class="card stat ok"><div class="ico"><?= icon('check', 22) ?></div><div><b><?= $won ?></b><span>Kazanılan iş</span></div></div>
+    <div class="card stat"><div class="ico"><?= icon('stats', 22) ?></div><div><b>%<?= $rate ?></b><span>Dönüşüm oranı</span></div></div>
+  </div></div>
+</details>
 
 <div class="split">
   <div>
-    <div class="card"><div class="card-h"><h2>Son 30 gün teklif talepleri</h2></div><?= svg_bars(array_map(fn($d) => date('d.m', strtotime($d)), array_keys($days)), array_values($days)) ?></div>
+    <div class="card"><div class="card-h"><h2>Son 30 günde gelen talepler</h2></div><?= svg_bars(array_map(fn($d) => date('d.m', strtotime($d)), array_keys($days)), array_values($days)) ?></div>
     <div class="card"><div class="card-h"><h2>Son 14 gün ziyaretçi</h2><a class="btn sm" href="<?= e(u(['p' => 'stats'])) ?>">Detay</a></div><?= svg_line(array_map(fn($d) => date('d.m', strtotime($d)), array_keys($vis)), array_values($vis)) ?></div>
     <div class="card">
-      <div class="card-h"><h2>Son gelen teklifler</h2><a class="btn sm" href="<?= e(u(['p' => 'leads'])) ?>">Tümü</a></div>
+      <div class="card-h"><h2>Son gelen talepler</h2><a class="btn sm" href="<?= e(u(['p' => 'leads'])) ?>">Tümü</a></div>
       <?php if (!$latest): ?><div class="empty">Henüz teklif talebi yok. Siteden form gönderildiğinde burada görünür.</div><?php else: ?>
       <div class="tw"><table><thead><tr><th>Müşteri</th><th>Hizmet</th><th>Durum</th><th>Tarih</th></tr></thead><tbody>
         <?php foreach ($latest as $l): ?>

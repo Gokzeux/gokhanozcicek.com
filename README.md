@@ -87,4 +87,20 @@ CLI yoksa web cron: `https://alanadiniz.com/cron/daily.php?token=<.env içindeki
 - **2FA kurulumu:** QR yerine gizli anahtar gösterilir (uygulamada “anahtar girerek ekle”). Cihazınızı kaybederseniz başka bir Süper Admin Kullanıcılar sayfasından 2FA'yı sıfırlayabilir; tek Süper Admin sizseniz `users.totp_secret` alanını veritabanından `NULL` yapın.
 - **PDF fontu:** Liberation Sans (SIL OFL 1.1) `app/fonts/` içinde paketlidir; Türkçe karakterleri destekler. Fontta ₺ glifi olmadığı için PDF'te “TL” yazılır.
 - **Şifre sıfırlama:** panelde “şifremi unuttum” yoktur (yönetici hesabı için bilinçli). Başka bir Süper Admin Kullanıcılar sayfasından şifreyi sıfırlar; tek hesap sizseniz phpMyAdmin'de `users.password_hash` alanına PHP ile üretilmiş `password_hash()` değeri yazın.
-# gokhanozcicek.com
+
+## Genel sayfa – Tailwind CSS
+
+Genel site (`index.php`) Tailwind CSS v4 ile yazılmıştır; derlenmiş stil dosyası `assets/css/tailwind.css` olarak gelir, **sunucuda Node/npm gerekmez**.
+Sayfadaki sınıfları değiştirirseniz (geliştirme makinenizde): `npm i tailwindcss` ardından `node tools/build-tailwind.mjs`.
+Renkler `tools/tailwind-input.css` içindeki `--c-*` değişkenlerinden değiştirilir (açık/koyu tema).
+
+## Teklif ekranı: müşteri seçimi, hizmet kataloğu
+
+- **Hizmet kataloğu** (CRM menüsü): teklifte kullanılan hizmetler ve birim fiyatları. Sürükle-bırak veya ok düğmeleriyle sıralanır, pasife alınabilir. Kurulumla gelen 4 kalem **örnek fiyatlıdır**, kendi fiyatlarınızla değiştirin. (“Hizmetler” menüsü ise sitede görünen hizmet kartlarıdır.)
+- **Teklif oluştur**: “Gelen tekliflerden müşteri seç” listesi veritabanındaki talepleri getirir; seçince ad, firma, e-posta, telefon ve dil otomatik dolar ve teklif o müşteriye bağlanır. “Hizmet kataloğundan ekle” listesi seçilen hizmeti ve fiyatını satıra yazar (fiyat sonradan değiştirilebilir).
+- Eski kurulumu yükseltiyorsanız tablo, kataloğa ilk girişte otomatik oluşur (`catalog_services`).
+
+## Giriş: "Beni hatırla" ve sadeleştirilmiş panel
+
+- Giriş ekranındaki **Beni hatırla** kutusu işaretlenirse tarayıcıya 30 günlük, HttpOnly + SameSite=Strict bir çerez verilir. Veritabanında yalnızca jetonun hash'i tutulur; jeton her kullanımda yenilenir, tarayıcı (User-Agent) uyuşmazsa, süre dolarsa veya kullanıcı pasife alınırsa geçersiz olur. Çıkış yapınca ve şifre değişince silinir. Ortak bilgisayarlarda işaretlemeyin.
+- Menüde sık kullanılanlar (Ana sayfa, Gelen talepler, Tekliflerim, Hizmet ve fiyatlar, Projeler) açık; “Web sitesi” ve “Ayarlar ve sistem” grupları katlanır. Müşteri sayfasında ikincil bölümler (mail, hatırlatma, dosyalar, geçmiş…) tıklayınca açılır.

@@ -7,7 +7,7 @@ require __DIR__ . '/init.php';
 require_login();
 
 $t = get('t');
-$send = function (string $path, string $name, string $mime, bool $inline = false): never {
+$send = function (string $path, string $name, string $mime, bool $inline = false) {
     while (ob_get_level()) {
         ob_end_clean();
     }

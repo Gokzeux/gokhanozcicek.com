@@ -9,7 +9,7 @@ $user = require_login();
 // sayfa => [dosya, yetki anahtarı]
 const ROUTES = [
     'dashboard' => ['dashboard', 'dashboard'], 'leads' => ['leads', 'leads'], 'lead' => ['lead', 'leads'],
-    'quotes' => ['quotes', 'quotes'], 'quote' => ['quote', 'quotes'], 'projects' => ['projects', 'projects'], 'project' => ['project', 'projects'],
+    'quotes' => ['quotes', 'quotes'], 'quote' => ['quote', 'quotes'], 'catalog' => ['catalog', 'catalog'], 'projects' => ['projects', 'projects'], 'project' => ['project', 'projects'],
     'content' => ['content', 'content'], 'services' => ['items', 'services'], 'faq' => ['items', 'faq'], 'seo' => ['seo', 'seo'],
     'stats' => ['stats', 'stats'], 'mail' => ['mail', 'mail'], 'settings' => ['settings', 'settings'], 'users' => ['users', 'users'],
     'backup' => ['backup', 'backup'], 'logs' => ['logs', 'logs'], 'notifications' => ['notifications', 'notifications'], 'profile' => ['profile', 'profile'],

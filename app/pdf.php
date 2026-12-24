@@ -290,7 +290,7 @@ class SimplePdf
         }
         $objs[0] = '<< /Type /Catalog /Pages 2 0 R >>';
         $objs[1] = '<< /Type /Pages /Kids [' . implode(' ', array_map(fn($r) => "$r 0 R", $pageRefs)) . '] /Count ' . count($pageRefs) . ' >>';
-        $info = $add('<< /Title <' . strtoupper(bin2hex(mb_convert_encoding($title, 'UTF-16BE', 'UTF-8'))) . '> /Producer (Admin Panel) /CreationDate (D:' . date('YmdHis') . ") >>");
+        $info = $add('<< /Title <FEFF' . strtoupper(bin2hex(mb_convert_encoding($title, 'UTF-16BE', 'UTF-8'))) . '> /Producer (Admin Panel) /CreationDate (D:' . date('YmdHis') . ") >>");
 
         $pdf = "%PDF-1.5\n%\xE2\xE3\xCF\xD3\n";
         $offs = [];

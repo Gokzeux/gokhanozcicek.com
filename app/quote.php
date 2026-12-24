@@ -210,3 +210,25 @@ function quote_pdf_file(int $id): ?string
     file_put_contents($path, $bin, LOCK_EX);
     return $path;
 }
+
+/**
+ * Hizmet kataloğu tablosu eski kurulumlarda yoksa oluşturur (yükseltme güvenliği).
+ * Tablo varsa tek bir ucuz sorgudan ibarettir.
+ */
+function catalog_ready(): void
+{
+    static $done = false;
+    if ($done) {
+        return;
+    }
+    $done = true;
+    try {
+        db()->query('SELECT 1 FROM catalog_services LIMIT 1');
+    } catch (Throwable $e) {
+        db()->exec("CREATE TABLE IF NOT EXISTS catalog_services (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT, title_tr VARCHAR(255) NOT NULL, title_en VARCHAR(255) NOT NULL DEFAULT '',
+            detail_tr VARCHAR(2000) NOT NULL DEFAULT '', detail_en VARCHAR(2000) NOT NULL DEFAULT '', price DECIMAL(12,2) NOT NULL DEFAULT 0,
+            sort INT NOT NULL DEFAULT 0, active TINYINT(1) NOT NULL DEFAULT 1, created_at DATETIME NOT NULL,
+            PRIMARY KEY (id), KEY ix_cs_sort (sort)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    }
+}

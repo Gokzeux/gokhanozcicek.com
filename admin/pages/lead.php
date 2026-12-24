@@ -193,8 +193,7 @@ $actions = '<a class="btn" href="' . e(u(['p' => 'leads'])) . '">← Listeye dö
         <button class="btn primary" type="submit">Kaydet</button></form></div></details>
     </div>
 
-    <div class="card">
-      <h2>Mail gönder</h2>
+    <details class="card cfold"<?= (false) ? ' open' : '' ?>><summary>Mail gönder</summary><div class="cfb">
       <?= form_open($self, false) ?><input type="hidden" name="action" value="mail">
       <div class="row"><?= f_input('Alıcı', 'to', $lead['email'], ['type' => 'email', 'required' => true]) ?>
         <div class="fld"><label for="mail-tpl">Şablon</label><select id="mail-tpl" data-tpls="<?= e(json_encode($tpls, JSON_UNESCAPED_UNICODE)) ?>"><option value="">— Şablon seç —</option>
@@ -205,7 +204,7 @@ $actions = '<a class="btn" href="' . e(u(['p' => 'leads'])) . '">← Listeye dö
         <?php foreach ($quotes as $qq): ?><label class="chk"><input type="checkbox" name="att_quotes[]" value="<?= (int) $qq['id'] ?>"> <span><?= icon('quotes', 14) ?> <?= e($qq['number']) ?>.pdf (oluşturulan teklif)</span></label><?php endforeach; ?>
         <?php foreach ($files as $ff): ?><label class="chk"><input type="checkbox" name="att_files[]" value="<?= (int) $ff['id'] ?>"> <span><?= icon('clip', 14) ?> <?= e($ff['orig_name']) ?></span></label><?php endforeach; ?></div><?php endif; ?>
       <button class="btn primary" type="submit"><?= icon('send', 15) ?> Gönder</button></form>
-    </div>
+    </div></details>
 
     <div class="card">
       <h2>Notlar</h2>
@@ -227,8 +226,7 @@ $actions = '<a class="btn" href="' . e(u(['p' => 'leads'])) . '">← Listeye dö
       <button class="btn primary block" type="submit">Güncelle</button></form>
     </div>
 
-    <div class="card">
-      <h2>Hatırlatma</h2>
+    <details class="card cfold"<?= (!empty($lead['reminder_at'])) ? ' open' : '' ?>><summary>Hatırlatma <?= $lead['reminder_at'] ? '<span class="hint">' . e(fdate($lead['reminder_at'])) . '</span>' : '' ?></summary><div class="cfb">
       <?php if ($lead['reminder_at']): $late = strtotime($lead['reminder_at']) <= time() && !$lead['reminder_done']; ?>
         <p><?= icon('clock', 16) ?> <strong><?= e(fdate($lead['reminder_at'])) ?></strong>
         <?= $lead['reminder_done'] ? '<span class="badge" style="--c:#16a34a">Tamamlandı</span>' : ($late ? '<span class="badge" style="--c:#dc2626">Gecikti</span>' : '<span class="badge" style="--c:#d97706">Bekliyor</span>') ?></p>
@@ -237,12 +235,12 @@ $actions = '<a class="btn" href="' . e(u(['p' => 'leads'])) . '">← Listeye dö
       <?= form_open($self) ?><input type="hidden" name="action" value="reminder">
       <?= f_input('Yeni hatırlatma tarihi', 'reminder_at', $lead['reminder_at'] ? date('Y-m-d\TH:i', strtotime($lead['reminder_at'])) : '', ['type' => 'datetime-local', 'help' => 'Boş bırakıp kaydederseniz hatırlatma silinir.']) ?>
       <button class="btn block" type="submit">Kaydet</button></form>
-    </div>
+    </div></details>
 
     <?php if ($waLink): ?>
-    <div class="card"><h2>WhatsApp mesajı</h2>
+    <details class="card cfold"<?= (false) ? ' open' : '' ?>><summary>WhatsApp mesajı</summary><div class="cfb">
       <?= f_text('Gönderilecek metin', 'wa_text', $waText, ['id' => 'wa-text', 'rows' => 3, 'help' => 'Metni düzenleyin; yukarıdaki WhatsApp düğmesi güncel metinle açılır.']) ?>
-    </div>
+    </div></details>
     <?php endif; ?>
 
     <div class="card">
@@ -253,8 +251,7 @@ $actions = '<a class="btn" href="' . e(u(['p' => 'leads'])) . '">← Listeye dö
       <?php endforeach; if (!$quotes): ?><p class="muted">Bu müşteri için teklif yok.</p><?php endif; ?>
     </div>
 
-    <div class="card">
-      <h2>Dosyalar</h2>
+    <details class="card cfold"<?= ((bool) $files) ? ' open' : '' ?>><summary>Dosyalar <span class="hint"><?= count($files) ?></span></summary><div class="cfb">
       <?php foreach ($files as $ff): ?>
         <div class="filerow"><span><?= icon($ff['kind'] === 'quote' ? 'quotes' : 'clip', 16) ?></span>
           <div class="grow"><?= e($ff['orig_name']) ?><span class="sub muted"><?= $ff['kind'] === 'quote' ? 'Teklif PDF · ' : '' ?><?= e(round($ff['size'] / 1024)) ?> KB · <?= e(fdate($ff['created_at'])) ?></span></div>
@@ -266,19 +263,18 @@ $actions = '<a class="btn" href="' . e(u(['p' => 'leads'])) . '">← Listeye dö
       <?= f_select('Tür', 'kind', ['file' => 'Genel dosya', 'quote' => 'Teklif PDF (sadece .pdf)'], 'file') ?>
       <?= f_check('Teklif PDF ise durumu "Teklif gönderildi" yap', 'mark_quoted', false) ?>
       <button class="btn block" type="submit"><?= icon('upload', 15) ?> Yükle</button></form>
-    </div>
+    </div></details>
 
-    <div class="card">
-      <h2>Zaman çizelgesi</h2>
+    <details class="card cfold"<?= (false) ? ' open' : '' ?>><summary>Geçmiş (zaman çizelgesi)</summary><div class="cfb">
       <ul class="tl">
         <?php foreach ($timeline as $t): ?><li><strong><?= e(ACTION_LABELS[$t['action']] ?? $t['action']) ?></strong><?= $t['detail'] !== '' ? ' · ' . e(mb_truncate($t['detail'], 70)) : '' ?><small><?= e($t['uname'] ?? 'Sistem') ?> · <?= e(fdate($t['created_at'])) ?></small></li><?php endforeach; ?>
         <?php foreach ($mails as $m): ?><li><strong>Mail <?= $m['status'] === 'sent' ? 'gönderildi' : 'HATA' ?></strong> · <?= e(mb_truncate($m['subject'], 50)) ?><small><?= e($m['to_email']) ?> · <?= e(fdate($m['created_at'])) ?><?= $m['error'] ? ' · ' . e($m['error']) : '' ?></small></li><?php endforeach; ?>
         <li><strong>Teklif talebi alındı</strong><small><?= e(fdate($lead['created_at'])) ?></small></li>
       </ul>
-    </div>
+    </div></details>
 
-    <div class="card"><h2>Tehlikeli bölge</h2>
+    <details class="card cfold"<?= (false) ? ' open' : '' ?>><summary>Kaydı silme</summary><div class="cfb">
       <?= form_open($self) ?><input type="hidden" name="action" value="delete"><button class="btn danger block" data-confirm="Bu müşteri kaydı, notları ve dosyaları kalıcı olarak silinsin mi?"><?= icon('trash', 15) ?> Kaydı sil</button></form>
-    </div>
+    </div></details>
   </div>
 </div>

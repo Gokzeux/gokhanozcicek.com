@@ -1,0 +1,27 @@
+/* Tailwind v4 kaynak dosyası – derleme: node tools/build-tailwind.mjs */
+@import "tailwindcss";
+@source "../index.php";
+
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+@theme inline {
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --color-bg: var(--c-bg);
+  --color-fg: var(--c-fg);
+  --color-mut: var(--c-mut);
+  --color-card: var(--c-card);
+  --color-line: var(--c-line);
+  --color-acc: var(--c-acc);
+}
+
+:root {
+  --c-bg: #fbfaf7; --c-fg: #15171c; --c-mut: #5b6270;
+  --c-card: #ffffff; --c-line: #e7e3da; --c-acc: #4f46e5;
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --c-bg: #0e1013; --c-fg: #f2f3f5; --c-mut: #a2a9b6;
+  --c-card: #16191e; --c-line: #262a31; --c-acc: #8b87ff;
+  color-scheme: dark;
+}
