@@ -65,7 +65,7 @@ function send_mail(string $to, string $subject, string $text, array $attachments
 
     $html = '<!doctype html><html><body style="margin:0;background:#f3f4f6;padding:24px;font-family:Arial,sans-serif">'
         . '<div style="max-width:600px;margin:auto;background:#fff;border-radius:10px;padding:28px;color:#1f2937;font-size:15px;line-height:1.6">'
-        . nl2br(e($text)) . '</div></body></html>';
+        . nl2br($text) . '</div></body></html>';
 
     $alt = "--$b2\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n"
         . chunk_split(base64_encode($text))

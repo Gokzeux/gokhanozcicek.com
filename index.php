@@ -16,7 +16,7 @@ try {
     $lang = ($_GET['lang'] ?? '') === 'en' ? 'en' : (($_GET['lang'] ?? '') === 'tr' ? 'tr' : (string) setting('default_lang', 'tr'));
     $texts = ['tr' => site_texts('tr'), 'en' => site_texts('en')];
     $services = site_items('service');
-    $faqs = site_items('faq');
+    $faqs = site_items('faq'); 
     $projects = site_projects();
     $seo = seo_for('home');
     remember_source();
