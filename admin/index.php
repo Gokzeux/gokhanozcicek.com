@@ -5,6 +5,7 @@
 require __DIR__ . '/init.php';
 
 $user = require_login();
+touch_presence($user);
 
 // sayfa => [dosya, yetki anahtarı]
 const ROUTES = [

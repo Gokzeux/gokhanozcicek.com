@@ -183,3 +183,47 @@ function save_order(string $table, array $ids): void
     }
 }
 
+
+
+/** Instagram tarzı mavi "doğrulanmış" tiki (2 adımlı doğrulaması açık hesaplar). */
+function verified_badge(int $size = 16): string
+{
+    static $path = null;
+    if ($path === null) {
+        $pts = [];
+        for ($i = 0; $i < 20; $i++) {
+            $r = $i % 2 === 0 ? 11.0 : 9.4;
+            $a = M_PI * 2 * $i / 20 - M_PI / 2;
+            $pts[] = round(12 + $r * cos($a), 2) . ',' . round(12 + $r * sin($a), 2);
+        }
+        $path = 'M' . implode('L', $pts) . 'Z';
+    }
+    return '<svg class="vbadge" width="' . $size . '" height="' . $size . '" viewBox="0 0 24 24" role="img" aria-label="Doğrulanmış hesap"><title>Doğrulanmış hesap (2 adımlı doğrulama etkin)</title>'
+        . '<path d="' . $path . '" fill="#3897f0" stroke="#3897f0" stroke-width="1.6" stroke-linejoin="round"/>'
+        . '<path d="M7.4 12.4l3.1 3.1 6.1-6.5" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
+
+function is_verified(array $u): bool
+{
+    return !empty($u['totp_secret']);
+}
+
+/** Profil fotoğrafı (yoksa baş harf) + isteğe bağlı çevrimiçi göstergesi. */
+function avatar_html(array $u, int $size = 48, bool $dot = true): string
+{
+    $hue = (crc32((string) ($u['email'] ?? '')) % 360);
+    $inner = !empty($u['avatar'])
+        ? '<img src="../' . e($u['avatar']) . '" alt="" loading="lazy">'
+        : '<span>' . e(mb_strtoupper(mb_substr((string) $u['name'], 0, 1))) . '</span>';
+    $on = user_online($u);
+    return '<span class="av" style="--s:' . $size . 'px;--h:' . $hue . '">' . $inner
+        . ($dot ? '<i class="pdot ' . ($on ? 'on' : 'off') . '" title="' . ($on ? 'Çevrimiçi' : 'Çevrimdışı') . '"></i>' : '') . '</span>';
+}
+
+function presence_text(array $u): string
+{
+    if (user_online($u)) {
+        return 'Çevrimiçi';
+    }
+    return !empty($u['last_seen_at']) ? 'Son görülme: ' . time_ago($u['last_seen_at']) : 'Çevrimdışı';
+}

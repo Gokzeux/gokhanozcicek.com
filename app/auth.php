@@ -171,10 +171,55 @@ function enforce_ip_allowlist(): void
     }
 }
 
+/** Eski kurulumlarda profil/çevrimiçi sütunları yoksa ekler (yükseltme güvenliği). */
+function users_ready(): void
+{
+    static $done = false;
+    if ($done) {
+        return;
+    }
+    $done = true;
+    foreach (['avatar' => 'VARCHAR(255) NULL', 'job_title' => 'VARCHAR(120) NULL', 'phone' => 'VARCHAR(40) NULL', 'bio' => 'VARCHAR(500) NULL', 'last_seen_at' => 'DATETIME NULL', 'logged_out_at' => 'DATETIME NULL'] as $col => $def) {
+        try {
+            db()->query("SELECT $col FROM users LIMIT 1");
+        } catch (Throwable $e) {
+            try {
+                db()->exec("ALTER TABLE users ADD COLUMN $col $def");
+            } catch (Throwable $e2) {
+                error_log('users_ready: ' . $e2->getMessage());
+            }
+        }
+    }
+}
+
+const ONLINE_WINDOW = 300;   // saniye: bu süre içinde etkinlik varsa "çevrimiçi"
+
+/** Kullanıcı çevrimiçi mi? Son 5 dakikada istek yaptıysa ve çıkış yapmadıysa. */
+function user_online(array $u): bool
+{
+    $seen = (string) ($u['last_seen_at'] ?? '');
+    if ($seen === '' || strtotime($seen) < time() - ONLINE_WINDOW) {
+        return false;
+    }
+    $out = (string) ($u['logged_out_at'] ?? '');
+    return $out === '' || $out < $seen;
+}
+
+/** Etkinlik zamanını (en fazla dakikada bir) kaydeder. */
+function touch_presence(array $u): void
+{
+    if (time() - (int) ($_SESSION['seen_ts'] ?? 0) < 60) {
+        return;
+    }
+    $_SESSION['seen_ts'] = time();
+    q('UPDATE users SET last_seen_at = ? WHERE id = ?', [now(), $u['id']]);
+}
+
 function current_user(): ?array
 {
     static $u = false;
     if ($u === false) {
+        users_ready();
         $u = empty($_SESSION['uid']) ? null : row('SELECT * FROM users WHERE id = ? AND active = 1', [$_SESSION['uid']]);
         if (!$u && !empty($_SESSION['uid'])) {
             logout_user(false);
@@ -267,7 +312,8 @@ function complete_login(array $u, string $note = 'giriş'): void
     $_SESSION['last'] = time();
     $_SESSION['fp'] = hash('sha256', ($_SERVER['HTTP_USER_AGENT'] ?? '') . app_key());
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
-    q('UPDATE users SET last_login_at = ?, last_login_ip = ? WHERE id = ?', [now(), client_ip(), $u['id']]);
+    q('UPDATE users SET last_login_at = ?, last_login_ip = ?, last_seen_at = ? WHERE id = ?', [now(), client_ip(), now(), $u['id']]);
+    $_SESSION['seen_ts'] = time();
     record_attempt($u['email'], true, $note);
     if ($wantRemember) {
         remember_issue((int) $u['id']);

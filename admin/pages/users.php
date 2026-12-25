@@ -70,34 +70,43 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     redirect($self);
 }
 $users = rows('SELECT * FROM users ORDER BY id');
+$onlineCount = count(array_filter($users, 'user_online'));
+$actions = '<a class="btn primary" href="#new-user">' . icon('plus', 16) . ' Yeni kullanıcı</a>';
 ?>
-<div class="card"><div class="tw"><table>
-  <thead><tr><th>Kullanıcı</th><th>Rol</th><th>Durum</th><th>2FA</th><th>Son giriş</th><th></th></tr></thead><tbody>
-  <?php foreach ($users as $x): ?>
-    <tr><td><strong><?= e($x['name']) ?></strong><span class="sub"><?= e($x['email']) ?></span></td>
-      <td><span class="pill"><?= e(ROLES[$x['role']] ?? $x['role']) ?></span></td>
-      <td><?= $x['active'] ? '<span class="badge" style="--c:#16a34a">Aktif</span>' : '<span class="badge" style="--c:#64748b">Pasif</span>' ?></td>
-      <td><?= $x['totp_secret'] ? '✔' : '—' ?></td>
-      <td><?= e($x['last_login_at'] ? fdate($x['last_login_at']) : '—') ?><span class="sub mono"><?= e($x['last_login_ip'] ?? '') ?></span></td>
-      <td><div class="acts"><a class="btn sm" href="#u<?= (int) $x['id'] ?>"><?= icon('edit', 14) ?> Düzenle</a></div></td></tr>
-  <?php endforeach; ?></tbody></table></div></div>
-
-<?php foreach ($users as $x): ?>
-  <div class="card" id="u<?= (int) $x['id'] ?>"><h2><?= e($x['name']) ?> <span class="muted tiny"><?= e($x['email']) ?></span></h2>
-    <?= form_open($self) ?><input type="hidden" name="action" value="update"><input type="hidden" name="uid" value="<?= (int) $x['id'] ?>">
-    <div class="row3 row"><?= f_input('Ad', 'name', $x['name'], ['required' => true]) ?><?= f_select('Rol', 'role', ROLES, $x['role']) ?>
-      <?= f_input('Yeni şifre (opsiyonel)', 'password', '', ['type' => 'password', 'autocomplete' => 'new-password', 'id' => 'pw' . $x['id']]) ?></div>
-    <?= f_check('Hesap aktif', 'active', (bool) $x['active']) ?>
-    <div class="gap mt"><button class="btn primary" type="submit">Kaydet</button></form>
-      <?php if ($x['totp_secret']): ?><?= form_open($self, false, 'inline') ?><input type="hidden" name="action" value="reset2fa"><input type="hidden" name="uid" value="<?= (int) $x['id'] ?>"><button class="btn" data-confirm="2FA sıfırlansın mı?">2FA sıfırla</button></form><?php endif; ?>
-      <?= form_open($self, false, 'inline') ?><input type="hidden" name="action" value="unlock"><input type="hidden" name="uid" value="<?= (int) $x['id'] ?>"><button class="btn">Giriş kilidini aç</button></form>
-      <?php if ($x['id'] != $user['id']): ?><?= form_open($self, false, 'inline') ?><input type="hidden" name="action" value="delete"><input type="hidden" name="uid" value="<?= (int) $x['id'] ?>"><button class="btn danger" data-confirm="Kullanıcı silinsin mi?"><?= icon('trash', 14) ?> Sil</button></form><?php endif; ?></div>
+<p class="muted"><span class="pdot on inl"></span> <strong id="online-count"><?= $onlineCount ?></strong> kişi çevrimiçi · toplam <?= count($users) ?> kullanıcı. <span class="vb-inline"><?= verified_badge(15) ?></span> işareti 2 adımlı doğrulaması açık hesapları gösterir.</p>
+<div class="ucards" id="ucards" data-autorefresh="45">
+<?php foreach ($users as $x): $isMe = (int) $x['id'] === (int) $user['id']; ?>
+  <div class="card ucard<?= $x['active'] ? '' : ' inactive' ?>" id="u<?= (int) $x['id'] ?>">
+    <a class="ucard-top" href="<?= e(u(['p' => 'profile', 'id' => $x['id']])) ?>">
+      <?= avatar_html($x, 84) ?>
+      <span class="uname"><?= e($x['name']) ?><?= is_verified($x) ? verified_badge(18) : '' ?><?= $isMe ? ' <em class="you">siz</em>' : '' ?></span>
+      <span class="muted tiny"><?= e($x['job_title'] ?: $x['email']) ?></span>
+      <span class="presence <?= user_online($x) ? 'on' : '' ?>"><?= e(presence_text($x)) ?></span>
+    </a>
+    <div class="ucard-meta">
+      <span class="pill"><?= e(ROLES[$x['role']] ?? $x['role']) ?></span>
+      <?= $x['active'] ? '<span class="badge" style="--c:#16a34a">Aktif</span>' : '<span class="badge" style="--c:#64748b">Pasif</span>' ?>
+      <?= is_verified($x) ? '<span class="badge" style="--c:#3897f0">2FA</span>' : '' ?>
+    </div>
+    <div class="gap ucard-act"><a class="btn sm" href="<?= e(u(['p' => 'profile', 'id' => $x['id']])) ?>"><?= icon('user', 14) ?> Profil</a></div>
+    <details class="manage"><summary>Yönet</summary>
+      <?= form_open($self) ?><input type="hidden" name="action" value="update"><input type="hidden" name="uid" value="<?= (int) $x['id'] ?>">
+      <?= f_input('Ad', 'name', $x['name'], ['required' => true, 'id' => 'n' . $x['id']]) ?><?= f_select('Rol', 'role', ROLES, $x['role'], ['id' => 'r' . $x['id']]) ?>
+      <?= f_input('Yeni şifre (opsiyonel)', 'password', '', ['type' => 'password', 'autocomplete' => 'new-password', 'id' => 'pw' . $x['id']]) ?>
+      <?= f_check('Hesap aktif', 'active', (bool) $x['active']) ?>
+      <div class="gap mt"><button class="btn primary sm" type="submit">Kaydet</button></form>
+        <?php if ($x['totp_secret']): ?><?= form_open($self, false, 'inline') ?><input type="hidden" name="action" value="reset2fa"><input type="hidden" name="uid" value="<?= (int) $x['id'] ?>"><button class="btn sm" data-confirm="2FA sıfırlansın mı? Kullanıcı doğrulanmış işaretini kaybeder.">2FA sıfırla</button></form><?php endif; ?>
+        <?= form_open($self, false, 'inline') ?><input type="hidden" name="action" value="unlock"><input type="hidden" name="uid" value="<?= (int) $x['id'] ?>"><button class="btn sm">Kilidi aç</button></form>
+        <?php if (!$isMe): ?><?= form_open($self, false, 'inline') ?><input type="hidden" name="action" value="delete"><input type="hidden" name="uid" value="<?= (int) $x['id'] ?>"><button class="btn sm danger" data-confirm="Kullanıcı silinsin mi?"><?= icon('trash', 14) ?> Sil</button></form><?php endif; ?></div>
+    </details>
   </div>
 <?php endforeach; ?>
+</div>
 
-<div class="card"><h2>Yeni kullanıcı</h2>
+<details class="card cfold" id="new-user"><summary>Yeni kullanıcı ekle</summary><div class="cfb">
   <?= form_open($self) ?><input type="hidden" name="action" value="add">
   <div class="row3 row"><?= f_input('Ad soyad', 'name', '', ['required' => true]) ?><?= f_input('E-posta', 'email', '', ['type' => 'email', 'required' => true]) ?><?= f_select('Rol', 'role', ROLES, 'editor') ?></div>
-  <div class="fld"><label for="newpw">Geçici şifre</label><div class="gap"><input type="text" id="newpw" name="password" required autocomplete="off" style="max-width:320px"><button class="btn" type="button" data-genpass="#newpw">Rastgele üret</button></div><small>En az 10 karakter, büyük/küçük harf ve rakam. Kullanıcı ilk girişte değiştirmek zorundadır.</small></div>
-  <p class="muted tiny"><strong>Süper Admin:</strong> her şey · <strong>Editör:</strong> teklifler, projeler, içerik, SEO ve istatistik (ayar, kullanıcı, yedek ve kayıtlara erişemez).</p>
-  <button class="btn primary" type="submit"><?= icon('plus', 15) ?> Kullanıcı ekle</button></form></div>
+  <div class="fld"><label for="newpw">Geçici şifre</label><div class="gap"><input type="text" id="newpw" name="password" required autocomplete="off" style="max-width:320px"><button class="btn" type="button" data-genpass="#newpw">Rastgele üret</button></div><small>En az 10 karakter, büyük/küçük harf ve rakam. Kullanıcı ilk girişte değiştirmek zorundadır; profil fotoğrafını ve bilgilerini kendi profilinden ekler.</small></div>
+  <p class="muted tiny"><strong>Süper Admin:</strong> her şey · <strong>Editör:</strong> talepler, teklifler, projeler, içerik, SEO ve istatistik (ayar, kullanıcı, yedek ve kayıtlara erişemez).</p>
+  <button class="btn primary" type="submit"><?= icon('plus', 15) ?> Kullanıcı ekle</button></form>
+</div></details>

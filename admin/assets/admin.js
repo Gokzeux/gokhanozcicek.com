@@ -118,6 +118,16 @@
     $$('.srow', list).forEach(function (r) { r.setAttribute('draggable', 'true'); });
   });
 
+  /* Kullanıcı kartları: çevrimiçi durumunu periyodik güncelle (açık form varsa dokunma) */
+  var uc = $('#ucards');
+  if (uc) setInterval(function () {
+    if (document.hidden || $('#ucards details[open]') || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) return;
+    fetch(location.href, { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (h) {
+      var d = new DOMParser().parseFromString(h, 'text/html'), n = d.querySelector('#ucards'); if (!n || $('#ucards details[open]')) return;
+      uc.innerHTML = n.innerHTML; var c = d.querySelector('#online-count'); if (c && $('#online-count')) $('#online-count').textContent = c.textContent;
+    }).catch(function () { });
+  }, (parseInt(uc.getAttribute('data-autorefresh'), 10) || 45) * 1000);
+
   /* Teklif satırları ve canlı toplam */
   function addRow() {
     var tb = $('#qitems tbody'), tpl = $('#qrow-tpl'); if (!tb || !tpl) return;

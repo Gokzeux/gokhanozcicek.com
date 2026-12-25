@@ -1,12 +1,43 @@
 <?php
-/** Profilim: ad, şifre değiştirme, 2 adımlı doğrulama (TOTP), son girişler. */
+/**
+ * Profil: herkes kendi profilini düzenler (fotoğraf, bilgiler, şifre, 2FA); ?id= ile diğer ekip üyelerinin profili salt okunur görülür.
+ * 2 adımlı doğrulaması açık hesaplar "doğrulanmış" (mavi tik) olur.
+ */
 
 $self = u(['p' => 'profile']);
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+$viewId = (int) get('id');
+$isSelf = !$viewId || $viewId === (int) $user['id'];
+if (!$isSelf) {
+    $profile = row('SELECT * FROM users WHERE id = ?', [$viewId]);
+    if (!$profile) {
+        flash('Kullanıcı bulunamadı.', 'danger');
+        redirect($self);
+    }
+}
+if ($isSelf && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $a = post('action');
-    if ($a === 'name' && post('name') !== '') {
-        q('UPDATE users SET name = ? WHERE id = ?', [mb_substr(post('name'), 0, 120), $user['id']]);
-        flash('Profil güncellendi.');
+    if ($a === 'profile') {
+        if (post('name') === '') {
+            flash('Ad soyad gerekli.', 'danger');
+        } else {
+            [$ok, $img] = save_public_image('avatar', 'avatars');
+            if (!$ok) {
+                flash($img, 'danger');
+            } else {
+                $avatar = $user['avatar'] ?? null;
+                if ($img) {
+                    delete_public_file($avatar);
+                    $avatar = $img;
+                } elseif (post('remove_avatar') === '1') {
+                    delete_public_file($avatar);
+                    $avatar = null;
+                }
+                q('UPDATE users SET name = ?, job_title = ?, phone = ?, bio = ?, avatar = ? WHERE id = ?', [
+                    mb_substr(post('name'), 0, 120), mb_substr(post('job_title'), 0, 120), mb_substr(post('phone'), 0, 40), mb_substr((string) ($_POST['bio'] ?? ''), 0, 500), $avatar, $user['id'],
+                ]);
+                flash('Profiliniz güncellendi.');
+            }
+        }
     } elseif ($a === 'password') {
         $cur = (string) ($_POST['current'] ?? '');
         $new = (string) ($_POST['new'] ?? '');
@@ -49,26 +80,53 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     redirect($self);
 }
 $user = current_user();
-$setup = $_SESSION['totp_setup'] ?? null;
-$logins = rows('SELECT * FROM login_attempts WHERE email = ? ORDER BY id DESC LIMIT 8', [$user['email']]);
+$profile = $isSelf ? $user : $profile;
+$title = $isSelf ? 'Profilim' : $profile['name'];
+$setup = $isSelf ? ($_SESSION['totp_setup'] ?? null) : null;
+$logins = $isSelf ? rows('SELECT * FROM login_attempts WHERE email = ? ORDER BY id DESC LIMIT 8', [$user['email']]) : [];
+if (!$isSelf && can('users')) {
+    $actions = '<a class="btn" href="' . e(u(['p' => 'users'])) . '#u' . (int) $profile['id'] . '">Kullanıcıyı yönet</a>';
+}
+if (!$isSelf) {
+    $actions = ($actions ?? '') . '<a class="btn" href="' . e(u(['p' => 'profile'])) . '">Profilim</a>';
+}
 ?>
+<div class="card pro-head">
+  <div class="pro-av"><?= avatar_html($profile, 112) ?></div>
+  <div class="pro-info">
+    <h2><?= e($profile['name']) ?><?= is_verified($profile) ? verified_badge(24) : '' ?></h2>
+    <p class="muted"><?= e($profile['job_title'] ?: (ROLES[$profile['role']] ?? $profile['role'])) ?> · <span class="presence <?= user_online($profile) ? 'on' : '' ?>"><?= e(presence_text($profile)) ?></span></p>
+    <?php if (!empty($profile['bio'])): ?><p><?= nl2br(e($profile['bio'])) ?></p><?php endif; ?>
+    <p class="muted tiny"><?= e($profile['email']) ?><?= !empty($profile['phone']) ? ' · ' . e($profile['phone']) : '' ?> · <?= e(ROLES[$profile['role']] ?? $profile['role']) ?> · Üyelik: <?= e(fdate($profile['created_at'], false)) ?></p>
+    <?php if (is_verified($profile)): ?><p class="vnote ok"><?= verified_badge(16) ?> Doğrulanmış hesap: 2 adımlı doğrulama etkin.</p>
+    <?php elseif ($isSelf): ?><p class="vnote">2 adımlı doğrulamayı etkinleştirin, profilinizde <?= verified_badge(14) ?> doğrulanmış işareti görünsün. <a href="#twofa">Şimdi kur →</a></p><?php endif; ?>
+  </div>
+</div>
+<?php if (!$isSelf) { return; } ?>
 <?php if ($user['must_change_password']): ?><div class="alert warning">Güvenliğiniz için şifrenizi şimdi değiştirmeniz gerekiyor.</div><?php endif; ?>
 <div class="grid g2">
   <div>
+    <div class="card"><h2>Profil bilgileri</h2>
+      <?= form_open($self, true) ?><input type="hidden" name="action" value="profile">
+      <div class="avrow"><?= avatar_html($user, 64, false) ?>
+        <div class="fld grow"><label for="f_avatar">Profil fotoğrafı</label><input type="file" id="f_avatar" name="avatar" accept="image/jpeg,image/png,image/webp"><small>JPG, PNG veya WebP · en fazla 5 MB · kare fotoğraf en iyi görünür.</small></div></div>
+      <?php if (!empty($user['avatar'])): ?><?= f_check('Mevcut fotoğrafı kaldır', 'remove_avatar', false) ?><?php endif; ?>
+      <?= f_input('Ad soyad', 'name', $user['name'], ['required' => true, 'maxlength' => 120]) ?>
+      <div class="row"><?= f_input('Ünvan', 'job_title', (string) $user['job_title'], ['maxlength' => 120, 'placeholder' => 'örn. Proje yöneticisi']) ?><?= f_input('Telefon', 'phone', (string) $user['phone'], ['maxlength' => 40]) ?></div>
+      <?= f_text('Hakkımda', 'bio', (string) $user['bio'], ['rows' => 3, 'maxlength' => 500]) ?>
+      <p class="muted tiny">E-posta: <?= e($user['email']) ?> · Rol: <?= e(ROLES[$user['role']] ?? $user['role']) ?></p>
+      <button class="btn primary" type="submit">Kaydet</button></form></div>
     <div class="card"><h2>Şifre değiştir</h2>
       <?= form_open($self) ?><input type="hidden" name="action" value="password">
       <?= f_input('Mevcut şifre', 'current', '', ['type' => 'password', 'required' => true, 'autocomplete' => 'current-password']) ?>
       <?= f_input('Yeni şifre', 'new', '', ['type' => 'password', 'required' => true, 'minlength' => 10, 'autocomplete' => 'new-password', 'help' => 'En az 10 karakter; büyük harf, küçük harf ve rakam içermeli.']) ?>
       <?= f_input('Yeni şifre (tekrar)', 'new2', '', ['type' => 'password', 'required' => true, 'autocomplete' => 'new-password']) ?>
       <button class="btn primary" type="submit">Şifreyi değiştir</button></form></div>
-    <div class="card"><h2>Profil</h2>
-      <?= form_open($self) ?><input type="hidden" name="action" value="name"><?= f_input('Ad soyad', 'name', $user['name'], ['required' => true]) ?>
-      <p class="muted">E-posta: <?= e($user['email']) ?> · Rol: <?= e(ROLES[$user['role']] ?? $user['role']) ?></p><button class="btn" type="submit">Kaydet</button></form></div>
   </div>
   <div>
-    <div class="card"><h2>2 adımlı doğrulama (2FA)</h2>
+    <div class="card" id="twofa"><h2>2 adımlı doğrulama (2FA) <?= is_verified($user) ? verified_badge(20) : '' ?></h2>
       <?php if ($user['totp_secret']): ?>
-        <p><span class="badge" style="--c:#16a34a">Etkin</span> Girişte doğrulama uygulamasından kod istenir.</p>
+        <p><span class="badge" style="--c:#16a34a">Etkin</span> Girişte doğrulama uygulamasından kod istenir. Hesabınız <strong>doğrulanmış</strong> olarak işaretlendi.</p>
         <?= form_open($self) ?><input type="hidden" name="action" value="2fa_disable"><?= f_input('Kapatmak için şifreniz', 'current', '', ['type' => 'password', 'required' => true]) ?><button class="btn danger" type="submit">2FA’yı kapat</button></form>
       <?php elseif ($setup): ?>
         <p>Google Authenticator, Microsoft Authenticator veya benzeri bir uygulamada “anahtar girerek ekle” seçeneğiyle bu kodu girin:</p>
